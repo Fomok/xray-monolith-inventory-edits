@@ -50,6 +50,6 @@ with tempfile.TemporaryDirectory() as tmp:
  tmp=Path(tmp)
  for label,code,success in [('baseline',head.replace(load,'m_ItemCurrPlace.value=packet.r_u16();'),False),('preview9',head.replace('if (m_ItemCurrPlace.type == eItemPlaceSlot)', 'if (m_ItemCurrPlace.type == eItemPlaceSlot && m_ItemCurrPlace.slot_id == m_ItemCurrPlace.base_slot_id)'),False),('fixed',head,True)]:
   cpp=tmp/(label+'.cpp');exe=tmp/(label+'.exe');cpp.write_text(code+main)
-  build=subprocess.run([args.compiler,'c++','-std=c++17',str(cpp),'-o',str(exe)],capture_output=True,text=True);assert build.returncode==0,build.stderr
+  build=subprocess.run([args.compiler]+(['c++'] if Path(args.compiler).stem=='zig' else [])+['-std=c++17',str(cpp),'-o',str(exe)],capture_output=True,text=True);assert build.returncode==0,build.stderr
   run=subprocess.run([str(exe)],capture_output=True,text=True);assert (run.returncode==0)==success,(label,run.stderr)
   print(run.stdout.strip() if success else 'PASS: '+label+' migration failure reproduced')

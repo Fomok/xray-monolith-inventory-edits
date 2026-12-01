@@ -3,6 +3,8 @@
 
 #include "ResourceManager.h"
 
+void fix_texture_name(LPSTR fn);
+
 #ifndef _EDITOR
 #include "../../xrEngine/render.h"
 #endif
@@ -208,13 +210,15 @@ void CTexture::apply_normal(u32 dwStage)
 
 void CTexture::Preload()
 {
-	m_bumpmap = DEV->m_textures_description.GetBumpName(cName);
+	// Store only on change so a Load() on a worker never writes it while bump_get() reads it
+	shared_str bump = DEV->m_textures_description.GetBumpName(cName);
+	if (!m_bumpmap.equal(bump)) m_bumpmap = bump;
 	m_material = DEV->m_textures_description.GetMaterial(cName);
 }
 
 void CTexture::Load()
 {
-	PROF_EVENT("CTexture::Load");
+	PROF_EVENT("CTexture::Load", PROF_CAT(Streaming));
 	if (flags.bLoaded || flags.bLoading) return;
 	flags.bLoading = true;
 	flags.bLoaded = false;
@@ -331,12 +335,31 @@ void CTexture::Load()
 			u32 fps = atoi(buffer);
 			seqMSPF = 1000 / fps;
 
+			// Resolved name of each seqDATA entry. A frame file that repeats is loaded
+			// once: later entries share its surface, each holding its own reference, so
+			// Unload() still releases every entry once. MemoryUsage counts it once.
+			xr_vector<shared_str> seq_names;
 			while (!_fs->eof())
 			{
 				_fs->r_string(buffer, sizeof(buffer));
 				_Trim(buffer);
 				if (buffer[0])
 				{
+					string_path resolved;
+					xr_strcpy(resolved, buffer);
+					fix_texture_name(resolved);
+					xr_strlwr(resolved);
+					const shared_str name = resolved;
+
+					const auto it = std::find(seq_names.begin(), seq_names.end(), name);
+					if (it != seq_names.end())
+					{
+						seqDATA.push_back(seqDATA[it - seq_names.begin()]);
+						seqDATA.back()->AddRef();
+						seq_names.push_back(name);
+						continue;
+					}
+
 					// Load another texture
 					u32 mem = 0;
 					pSurface = ::RImplementation.texture_load(buffer, mem);
@@ -345,6 +368,7 @@ void CTexture::Load()
 						// pSurface->SetPriority	(PRIORITY_LOW);
 						seqDATA.push_back(pSurface);
 						flags.MemoryUsage += mem;
+						seq_names.push_back(name);
 					}
 				}
 			}

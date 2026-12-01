@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[1]
 shell=shutil.which('pwsh') or shutil.which('powershell')
 assert shell, 'PowerShell required'
 configs=[dx+suffix for dx in ['DX8','DX9','DX10','DX11'] for suffix in ['', '-AVX']]
-solution=(root/'src/engine-vs2022.sln').read_text(encoding='utf-8-sig')
+solution=(root/'src/engine-vs2026.sln').read_text(encoding='utf-8-sig')
 workflow=(root/'.github/workflows/amp-build.yml').read_text()
 for config in configs:
  assert config+'|x64 = '+config+'|x64' in solution

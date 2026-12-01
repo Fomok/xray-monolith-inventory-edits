@@ -1,6 +1,7 @@
 from pathlib import Path
-import subprocess,sys
-R=Path(__file__).resolve().parents[2]; E=R/'engine'
+import subprocess,sys,argparse
+p=argparse.ArgumentParser();p.add_argument("--compiler",required=True);args=p.parse_args()
+E=Path(__file__).resolve().parents[1]; R=E/'_build';(R/'build').mkdir(parents=True,exist_ok=True)
 s=(E/'src/xrGame/alife_dynamic_object.cpp').read_text(encoding='utf-8-sig')
 def extract(name):
  a=s.index('void '+name+'::add_online');b=s.index('\n}',a)+2
@@ -59,5 +60,5 @@ int main(){
 '''
 p=R/'build/stash_contents_test.cpp';p.write_text(head+extract('CSE_ALifeInventoryBox')+'\n'+extract('CSE_ALifeItemContainer')+main)
 exe=R/'build/stash_contents_test.exe'
-subprocess.run([str(R/'test-deps/ziglang/zig.exe'),'c++','-std=c++17','-fno-operator-names',str(p),'-o',str(exe)],check=True)
+subprocess.run([args.compiler]+(['c++'] if Path(args.compiler).stem=='zig' else [])+['-std=c++17','-fno-operator-names',str(p),'-o',str(exe)],check=True)
 subprocess.run([str(exe)],check=True)

@@ -135,7 +135,7 @@ void Vision::feel_vision_query(Fmatrix& mFull)
 
 void Vision::feel_vision_update(Fvector& P, float dt, float vis_threshold)
 {
-	PROF_EVENT("feel_vision_update");
+	PROF_EVENT("feel_vision_update", PROF_CAT(AI));
 	{
 		xrSRWLockGuard guard(&lock_query, false);
 		// B-A = objects, that become visible
@@ -199,13 +199,13 @@ void Vision::o_trace(Fvector& P, float dt, float vis_threshold)
 		//
 		Fvector D, OP = I->cp_LAST;
 		D.sub(OP, P);
-		if (fis_zero(D.magnitude()))
+		float f = D.magnitude();
+		if (fis_zero(f))
 		{
 			I->fuzzy = 1.f;
 			continue;
 		}
 
-		float f = D.magnitude() + .2f;
 		if (f > fuzzy_guaranteed)
 		{
 			D.div(f);

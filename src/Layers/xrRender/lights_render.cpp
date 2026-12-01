@@ -23,44 +23,13 @@ bool check_grass_shadow(light* L, CFrustum VB)
 	return true;
 }
 
-IC void hud_light_apply(xr_map<light*, std::pair<Fvector, Fvector>>& saved_pos, xr_vector<light*>& source)
-{
-	for (u32 it = 0; it < source.size(); it++)
-	{
-		light* L = source[it];
-		if (!L->get_hud_mode()) continue;
-
-		saved_pos.emplace(L, mk_pair(L->position, L->direction));
-
-		Device.hud_to_world(L->position);
-		Device.hud_to_world_dir(L->direction);
-	}
-}
-
-IC void hud_light_restore(xr_map<light*, std::pair<Fvector, Fvector>>& saved_pos, xr_vector<light*>& source)
-{
-	for (const auto& saved : saved_pos)
-	{
-		light* L = saved.first;
-		if (!L->get_hud_mode()) continue;
-
-		L->position = saved.second.first;
-		L->direction = saved.second.second;
-	}
-}
-
 void CRender::render_lights(light_Package& LP)
 {
-	xr_map<light*, std::pair<Fvector, Fvector>> saved_pos;
 	stats.ls_shadowed_in += (u32)LP.v_shadowed.size();
 	stats.ls_unshadowed_point_in += (u32)LP.v_point.size();
 	stats.ls_unshadowed_spot_in += (u32)LP.v_spot.size();
 	stats.ls_shadowed_peak_in = _max(stats.ls_shadowed_peak_in, (u32)LP.v_shadowed.size());
 	//////////////////////////////////////////////////////////////////////////
-	// 0. apply hud_mode projection if necessary
-	hud_light_apply(saved_pos, LP.v_shadowed);
-	hud_light_apply(saved_pos, LP.v_point);
-	hud_light_apply(saved_pos, LP.v_spot);
 
 	{
 #if defined(USE_DX10) || defined(USE_DX11)
@@ -239,7 +208,10 @@ void CRender::render_lights(light_Package& LP)
 			//		if (was_spot_shadowed)		->	accum spot shadowed
 			if (!L_spot_s.empty())
 			{
-				PROF_EVENT("ACCUM_SPOT");
+				PROF_EVENT("ACCUM_SPOT", PROF_CAT(Rendering));
+#if defined(USE_DX10) || defined(USE_DX11)
+				PIX_EVENT(SPOT_LIGHTS_ACCUM_SH);
+#endif
 				stats.ls_shadowed_rendered += (u32)L_spot_s.size();
 				for (light* L : L_spot_s)
 				{
@@ -247,6 +219,9 @@ void CRender::render_lights(light_Package& LP)
 					render_indirect(L);
 					if (L->flags.bVolumetric && RImplementation.o.advancedpp && ps_r2_ls_flags.is(R2FLAG_VOLUMETRIC_LIGHTS))
 					{
+#if defined(USE_DX10) || defined(USE_DX11)
+						PIX_EVENT(ACCUM_VOLUMETRIC);
+#endif
 #ifdef USE_DX11
 						float w = float(Device.dwWidth);
 						float h = float(Device.dwHeight);
@@ -276,8 +251,9 @@ void CRender::render_lights(light_Package& LP)
 	{
 #if defined(USE_DX10) || defined(USE_DX11)
 		PIX_EVENT(UNSHADOWED_LIGHTS);
-#endif
+#else
         PROF_EVENT("UNSHADOWED_LIGHTS");
+#endif
 		{
 #if defined(USE_DX10) || defined(USE_DX11)
 			PIX_EVENT(POINT_LIGHTS_ACCUM_UNSH);
@@ -320,14 +296,7 @@ void CRender::render_lights(light_Package& LP)
 		}
 	}
 
-	// restore world projection if necessary
-    {
-        PROF_EVENT("hud_light_restore");
-        hud_light_restore(saved_pos, LP.v_shadowed);
-        hud_light_restore(saved_pos, LP.v_point);
-        hud_light_restore(saved_pos, LP.v_spot);
-    }
-	
+
 }
 
 void CRender::render_indirect(light* L)

@@ -68,7 +68,7 @@ with tempfile.TemporaryDirectory() as tmp:
  tmp=Path(tmp)
  for label,body,success in [('baseline',old,False),('fixed',event,True)]:
   cpp=tmp/(label+'.cpp');exe=tmp/(label+'.exe');cpp.write_text(head+body+main)
-  built=subprocess.run([args.compiler,'c++','-std=c++17',str(cpp),'-o',str(exe)],capture_output=True,text=True)
+  built=subprocess.run([args.compiler]+(['c++'] if Path(args.compiler).stem=='zig' else [])+['-std=c++17',str(cpp),'-o',str(exe)],capture_output=True,text=True)
   assert built.returncode==0,built.stderr
   ran=subprocess.run([str(exe)],capture_output=True,text=True)
   assert (ran.returncode==0)==success,(label,ran.stdout,ran.stderr)

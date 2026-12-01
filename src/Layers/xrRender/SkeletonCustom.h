@@ -171,7 +171,7 @@ public:
 	// wallmarks
 	void AddWallmark(const Fmatrix* parent, const Fvector3& start, const Fvector3& dir, ref_shader shader, float size, float ttl = 0.f);
 	void CalculateWallmarks();
-	void RenderWallmark(intrusive_ptr<CSkeletonWallmark> wm, FVF::LIT* & verts);
+	void RenderWallmark(intrusive_ptr<CSkeletonWallmark> wm, FVF::LIT* & verts, u32 first_face, u32 faces);
 	void ClearWallmarks();
 public:
 
@@ -271,12 +271,15 @@ public:
 
 		Fbox Box;
 		Box.invalidate();
+		bool has_geometry = false;
 		for (u32 b = 0; b < bones->size(); b++)
 		{
 			if (!LL_GetBoneVisible(u16(b)))
 				continue;
 
 			Fobb& obb = (*bones)[b]->obb;
+			if (fis_zero(obb.m_halfsize.square_magnitude())) continue;
+			has_geometry = true;
 			Fmatrix& Mbone = LL_GetBoneInstance((u16)b).mTransform;
 			Fmatrix Mbox;
 			obb.xform_get(Mbox);
@@ -295,7 +298,7 @@ public:
 			A.set(S.x, S.y, -S.z); X.transform_tiny(P, A); Box.modify(P);
 		}
 
-		if (bones->size())
+		if (has_geometry)
 		{
 			vis.box.min = (Box.min);
 			vis.box.max = (Box.max);

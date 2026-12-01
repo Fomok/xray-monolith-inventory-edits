@@ -47,13 +47,13 @@ int main(){try{
  puts("PASS: no-form helper, retained entry, later form, ordinary mesh and skeletal sampling");return 0;
 }catch(const std::exception& e){puts(e.what());return 1;}}
 '''
-old=subprocess.run(['git','show','HEAD:'+path],cwd=R,capture_output=True,text=True,check=True).stdout
+old=subprocess.run(['git','show','5525f18b0^:'+path],cwd=R,capture_output=True,text=True,check=True).stdout
 fixed=(R/path).read_text(encoding='utf-8-sig')
 assert 'if (0 == I->O->CFORM())' in fixed # existing trace exclusion remains
 with tempfile.TemporaryDirectory(prefix='sqa-vision-') as tmp:
  for label,src,expected in [('baseline',old,1),('fixed',fixed,0)]:
   cpp=Path(tmp)/(label+'.cpp');exe=Path(tmp)/(label+'.exe');cpp.write_text(head+extract(src)+tail)
-  result=subprocess.run([args.compiler,'c++','-std=c++17',str(cpp),'-o',str(exe)],capture_output=True,text=True)
+  result=subprocess.run([args.compiler]+(['c++'] if Path(args.compiler).stem=='zig' else [])+['-std=c++17',str(cpp),'-o',str(exe)],capture_output=True,text=True)
   if result.returncode:raise RuntimeError(result.stderr)
   result=subprocess.run([str(exe)],capture_output=True,text=True)
   print(label+': '+result.stdout.strip());assert result.returncode==expected

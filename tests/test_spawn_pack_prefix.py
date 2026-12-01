@@ -49,5 +49,5 @@ int main(){
 '''
 with tempfile.TemporaryDirectory(prefix='sqa-spawn-pack-') as d:
  cpp=Path(d)/'test.cpp';exe=Path(d)/'test.exe';cpp.write_text(source)
- subprocess.run([a.compiler,'c++','-std=c++17',str(cpp),'-o',str(exe)],check=True)
+ subprocess.run([a.compiler]+(['c++'] if Path(a.compiler).stem=='zig' else [])+['-std=c++17',str(cpp),'-o',str(exe)],check=True)
  subprocess.run([str(exe)],check=True)

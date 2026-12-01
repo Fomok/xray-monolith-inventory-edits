@@ -1,7 +1,7 @@
 from pathlib import Path
 import argparse,subprocess,json
 p=argparse.ArgumentParser();p.add_argument('--compiler',required=True);args=p.parse_args()
-E=Path(__file__).resolve().parents[1];B=E.parent/'build';B.mkdir(exist_ok=True)
+E=Path(__file__).resolve().parents[1];B=E/'_build/tests';B.mkdir(parents=True,exist_ok=True)
 s=(E/'src/xrGame/script_game_object_inventory_owner.cpp').read_text(encoding='utf-8-sig')
 a=s.index('// Native lifecycle for Squared Away');b=s.index('void CScriptGameObject::TakeItem(',a);methods=s[a:b]
 # Keep fixture visibility aligned with the real item class. The first fixture
@@ -112,9 +112,9 @@ tests=tests.replace(' puts("PASS: production dispatch/status/completion', ''' se
  setup();CHECK(equip(2,false));actor=dynamic_cast<CActor*>(get(1));host_add(14,1,1);host_parent(21,1);host_arrival(*actor,get(21));CHECK(dynamic_cast<CInventoryItem*>(get(21))->m_ItemCurrPlace.type==0);
  puts("PASS: production dispatch/status/completion''')
 cpp=B/'rig_transfer_api_test.cpp';exe=B/'rig_transfer_api_test.exe';cpp.write_text(head+methods+bridge+tests,encoding='utf-8')
-subprocess.run([args.compiler,'c++','-std=c++17',str(cpp),'-o',str(exe)],check=True);subprocess.run([str(exe)],check=True)
+subprocess.run([args.compiler]+(['c++'] if Path(args.compiler).stem=='zig' else [])+['-std=c++17',str(cpp),'-o',str(exe)],check=True);subprocess.run([str(exe)],check=True)
 cpp=B/'rig_transfer_api_bridge.cpp';dll=B/'rig_transfer_api_bridge.dll';cpp.write_text(head+methods+bridge,encoding='utf-8')
-subprocess.run([args.compiler,'c++','-std=c++17','-shared',str(cpp),'-o',str(dll)],check=True)
+subprocess.run([args.compiler]+(['c++'] if Path(args.compiler).stem=='zig' else [])+['-std=c++17','-shared',str(cpp),'-o',str(dll)],check=True)
 assert 'sqa_rig_transfers.clear();' in (E/'src/xrGame/Inventory.cpp').read_text(encoding='utf-8-sig')
 assert 'sqa_transfer_generation = inventory_rig_transfer::next_identity();' in (E/'src/xrGame/inventory_item.cpp').read_text(encoding='utf-8-sig')
 print('PASS: actual native API bridge built for Lua handover integration tests')

@@ -27,7 +27,7 @@ head=r'''
 #include <cassert>
 #include <cstdio>
 using u32=unsigned;
-#define PROF_EVENT(x)
+#define PROF_EVENT(...)
 struct Fvector2 {float x,y;};
 struct Frect {float x1=0,y1=0,x2=100,y2=100; RECT_METHODS };
 struct Render {int depth=0,pushes=0;void PushScissor(Frect){++depth;++pushes;}void PopScissor(){assert(depth>0);--depth;}} renderer;
